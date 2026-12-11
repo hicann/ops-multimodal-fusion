@@ -119,7 +119,7 @@ feature_concatenation / multihead_attention_fusion 已随 4.3 HMFI 入库）。
 ```bash
 # 1. mmcv 2.2.0 源码编译（NPU 模式，约 3 分钟）
 #    需先把 mmcv 的 6 个 NPU C++ 源文件中 c10::SmallVector<int64_t, SIZE> 替换为 <int64_t, 5>
-FORCE_NPU=1 MAX_JOBS=16 pip3 install mmcv-2.2.0 --no-build-isolation
+FORCE_NPU=1 MAX_JOBS=16 pip3 install mmcv==2.2.0 --no-build-isolation
 
 # 2. mmdet / mmdet3d / mmengine
 pip3 install mmdet==3.3.0 mmdet3d==1.4.0 --no-deps
