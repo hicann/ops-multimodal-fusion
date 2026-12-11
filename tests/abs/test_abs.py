@@ -84,3 +84,23 @@ def test_abs_operator(shape, dtype):
     assert torch.allclose(result, expected, rtol=1e-4, atol=1e-4),\
         f"Abs failed for shape {shape}, dtype {dtype}. " \
         f"Max diff: {torch.max(torch.abs(result - expected)):.6f}"
+
+
+EMPTY_SHAPES = [
+    (0,),
+    (0, 3),
+]
+
+
+@pytest.mark.skipif(not torch.npu.is_available(), reason="NPU device not found")
+@pytest.mark.parametrize("shape", EMPTY_SHAPES)
+@pytest.mark.parametrize("dtype", DTYPES)
+def test_abs_empty_tensor(shape, dtype):
+    """Empty inputs should return an empty tensor without launching a kernel."""
+    a = torch.empty(shape, dtype=dtype)
+    result_npu = torch.ops.ops_multimodal_fusion.abs(a.npu())
+
+    assert tuple(result_npu.shape) == shape
+    assert result_npu.dtype == dtype
+    assert result_npu.numel() == 0
+    assert torch.equal(result_npu.cpu(), torch.abs(a))
