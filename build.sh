@@ -88,7 +88,7 @@ parse_filelist() {
     ARCH22_OPS=()
     ARCH35_OPS=()
 
-    local _line _cat _op _global=0
+    local _line _cat _op _global=0 _app_only=0
     while IFS= read -r _line || [[ -n "$_line" ]]; do
         [[ -z "$_line" ]] && continue
         _line="${_line#./}"
@@ -115,12 +115,20 @@ parse_filelist() {
             [[ -d "applications/${_cat}/ops/${_op}/arch35" ]] && ARCH35_OPS+=("$_op")
         elif [[ "$_line" =~ ^applications/([^/]+)/([^/]+)/ ]]; then
             # Op-level common file (outside arch*/) — build for all its supported SoCs.
-            TOUCHED_ARCH22=1
-            TOUCHED_ARCH35=1
             _cat="${BASH_REMATCH[1]}"
             _op="${BASH_REMATCH[2]}"
-            [[ -d "applications/${_cat}/${_op}/arch22" || -d "applications/${_cat}/ops/${_op}/arch22" ]] && ARCH22_OPS+=("$_op")
-            [[ -d "applications/${_cat}/${_op}/arch35" || -d "applications/${_cat}/ops/${_op}/arch35" ]] && ARCH35_OPS+=("$_op")
+            if [[ -d "applications/${_cat}/${_op}/arch22" || -d "applications/${_cat}/ops/${_op}/arch22" ||
+                  -d "applications/${_cat}/${_op}/arch35" || -d "applications/${_cat}/ops/${_op}/arch35" ]]; then
+                TOUCHED_ARCH22=1
+                TOUCHED_ARCH35=1
+                [[ -d "applications/${_cat}/${_op}/arch22" || -d "applications/${_cat}/ops/${_op}/arch22" ]] && ARCH22_OPS+=("$_op")
+                [[ -d "applications/${_cat}/${_op}/arch35" || -d "applications/${_cat}/ops/${_op}/arch35" ]] && ARCH35_OPS+=("$_op")
+            else
+                # Application/model files are not kernel build targets. If they are the only
+                # changes, use the global representative build below; keep any detected ops
+                # when the filelist also contains kernel paths.
+                _app_only=1
+            fi
         else
             # Global common file (build.sh, CMakeLists.txt, etc.) — one op per arch to verify the flow.
             _global=1
@@ -128,7 +136,8 @@ parse_filelist() {
         fi
     done < "$file"
 
-    if [[ $_global -eq 1 ]]; then
+    if [[ $_global -eq 1 || ( $_app_only -eq 1 &&
+          ${#ARCH22_OPS[@]} -eq 0 && ${#ARCH35_OPS[@]} -eq 0 ) ]]; then
         TOUCHED_ARCH22=1
         TOUCHED_ARCH35=1
         ARCH22_OPS=()
