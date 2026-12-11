@@ -48,6 +48,7 @@
 │       │   └── op_debug_prof.md
 │       ├── develop                                     # 开发文档
 │       │   ├── operator_development_guide.md
+│       │   ├── precision_acceptance_template.md
 │       │   └── test_writing_guide.md
 │       └── invocation                                  # 调用文档
 │           └── quick_op_invocation.md
