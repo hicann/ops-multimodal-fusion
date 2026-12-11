@@ -457,3 +457,19 @@ def test_l1_chain_matches_exact_greedy_random():
         if rank[i] in ambiguous:
             continue
         assert (i in keep_op) == (i in keep_exact), f"box {i} 判定不一致"
+
+
+def test_l1_wide_margin_result_is_score_order_independent():
+    boxes = torch.tensor([
+        [0.0, 0.0, 1.0, 1.1285048, 1.1173464, 1.5, -2.1136348],
+        [-0.2496397, -0.8093818, 1.0, 3.3976731, 0.8277366, 1.5, -1.7497437],
+    ])
+    exact = _exact_iou_matrix(boxes.numpy())[0][1]
+    assert exact == pytest.approx(0.3011934, abs=1e-6)
+    assert abs(exact - 0.5) > 0.15
+
+    for scores, expected in (([0.9, 0.8], [0, 1]), ([0.8, 0.9], [1, 0])):
+        keep = torch.ops.fusionrepo.nms_bev(
+            boxes.to(DEVICE), torch.tensor(scores).to(DEVICE), 0.5
+        ).cpu().tolist()
+        assert keep == expected, f"scores={scores}, exact_iou={exact:.6f}, keep={keep}"

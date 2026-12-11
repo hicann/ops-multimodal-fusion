@@ -85,8 +85,7 @@ def _exact_areas(params):
 def _rotated_bev_iou_matrix(boxes_sorted):
     """蒙特卡洛（确定性面积采样）估计的旋转 BEV IoU 矩阵。
 
-    inter(i, j) ≈ area_j × P(框 j 的采样点落入框 i)；
-    union ≈ area_i + area_j − inter。
+    两个方向的采样交集面积估计取平均，再计算 IoU。
     """
     num_boxes = boxes_sorted.shape[0]
     params = _box_bev_params(boxes_sorted)
@@ -103,7 +102,8 @@ def _rotated_bev_iou_matrix(boxes_sorted):
              (ly.abs() <= (params.h / 2).view(num_boxes, 1, 1))  # [i, j, k]
 
     areas = _exact_areas(params)
-    inter_area = inside.float().mean(dim=-1) * areas.unsqueeze(0)
+    directed_inter_area = inside.float().mean(dim=-1) * areas.unsqueeze(0)
+    inter_area = 0.5 * (directed_inter_area + directed_inter_area.transpose(0, 1))
     union = areas.unsqueeze(1) + areas.unsqueeze(0) - inter_area
     return inter_area / union.clamp(min=1e-8)                  # (num_boxes, num_boxes)
 
