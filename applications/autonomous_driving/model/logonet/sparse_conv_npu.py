@@ -672,7 +672,7 @@ def _gather_points_py(features, idx, xyz_batch_cnt=None):
     """
     从点特征中按索引采样。
     features: (batch, channels, n) 或 (n, channels) stacked
-    idx: (batch, m) 或 (m,) 
+    idx: (batch, m) 或 (m,)
     返回: (batch, channels, m) 或 (channels, m)
     """
     if features.dim() == 3:  # (batch, channels, n)
@@ -1191,7 +1191,7 @@ def _bq_dispatch(min_radius, max_radius, sample_num, xyz, center_xyz,
                  *cnt):
     """ball_query 调度点: mmcv ABI, 复合实现"""
     return _ball_query_py(min_radius, max_radius, sample_num, xyz,
-                          center_xyz, xyz_batch_cnt, center_xyz_batch_cnt)
+                          center_xyz, *cnt)
 
 
 def _patch_ball_query(vsa_mod):
